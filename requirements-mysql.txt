@@ -1,0 +1,2 @@
+# Install this only when switching the project to MySQL
+mysqlclient>=2.2.4

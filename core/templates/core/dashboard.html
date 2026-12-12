@@ -1,0 +1,97 @@
+{% extends 'core/base.html' %}
+{% block title %}Business Insight · Digital UMKM Kit{% endblock %}
+{% block content %}
+<div class="page-heading dashboard-heading">
+  <div><span class="eyebrow">RINGKASAN USAHA</span><h2>Business Insight</h2><p>Pantau performa bisnis Anda dalam satu tampilan.</p></div>
+  <a class="btn btn-purple" href="{% url 'product_add' %}"><i class="bi bi-plus-lg"></i> Tambah Produk</a>
+</div>
+
+<div class="dashboard-period"><i class="bi bi-calendar3"></i><span>Performa 7 hari terakhir: <strong>{{ period_label }}</strong></span></div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3"><div class="stat-card purple"><div class="stat-top"><div class="stat-icon"><i class="bi bi-cash-stack"></i></div><span class="trend {{ growth_direction }}"><i class="bi bi-{% if growth_direction == 'down' %}arrow-down-right{% elif growth_direction == 'up' %}arrow-up-right{% else %}dash{% endif %}"></i> {{ growth_label }}</span></div><span>Penjualan 7 Hari</span><h3>{{ period_sales }}</h3><small>{{ growth_note }}</small></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="stat-card blue"><div class="stat-top"><div class="stat-icon"><i class="bi bi-receipt"></i></div><span class="stat-chip">7 hari</span></div><span>Transaksi</span><h3>{{ period_transaction_count }}</h3><small>{{ transaction_count }} transaksi sepanjang waktu</small></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="stat-card green"><div class="stat-top"><div class="stat-icon"><i class="bi bi-people"></i></div><span class="stat-chip">Terdaftar</span></div><span>Total Pelanggan</span><h3>{{ customer_count }}</h3><small>Pelanggan dalam database</small></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="stat-card orange"><div class="stat-top"><div class="stat-icon"><i class="bi bi-exclamation-triangle"></i></div><span class="stat-chip">Perlu dicek</span></div><span>Stok Menipis</span><h3>{{ low_count }}</h3><small>Dari {{ product_count }} produk terdaftar</small></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-xl-8">
+    <section class="panel h-100">
+      <div class="panel-head"><div><h5>Grafik Penjualan</h5><small class="muted">Omzet harian berdasarkan transaksi yang tercatat</small></div><span class="badge-soft">7 hari terakhir</span></div>
+      <div class="chart-wrap"><canvas id="salesChart" aria-label="Grafik penjualan tujuh hari terakhir"></canvas></div>
+    </section>
+  </div>
+  <div class="col-xl-4">
+    <section class="panel h-100">
+      <div class="panel-head"><div><h5>Ringkasan Keuangan</h5><small class="muted">Akumulasi seluruh pencatatan</small></div><a href="{% url 'finance' %}">Detail <i class="bi bi-arrow-right"></i></a></div>
+      <div class="finance-summary">
+        <div class="finance-line"><span><i class="bi bi-graph-up-arrow text-success"></i> Total penjualan</span><strong>{{ sales }}</strong></div>
+        <div class="finance-line"><span><i class="bi bi-arrow-down-circle text-danger"></i> Pengeluaran tercatat</span><strong>{{ expenses }}</strong></div>
+        <div class="finance-line total"><span>Selisih sementara</span><strong>{{ profit }}</strong></div>
+      </div>
+      <p class="finance-note"><i class="bi bi-info-circle"></i> Selisih ini dihitung dari penjualan dikurangi pengeluaran yang dicatat. Belum termasuk HPP dan penyesuaian akuntansi.</p>
+    </section>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-5">
+    <section class="panel h-100">
+      <div class="panel-head"><div><h5>Perlu Perhatian</h5><small class="muted">Produk pada atau di bawah batas minimum</small></div><span class="badge-soft warning">{{ low_count }} produk</span></div>
+      {% for p in low_products %}
+        <div class="list-row"><div class="product-thumb"><i class="bi bi-box-seam"></i></div><div class="flex-grow-1 min-w-0"><b>{{ p.name }}</b><small class="d-block muted">Batas minimum {{ p.min_stock }} unit</small></div><span class="stock-number {% if p.stock == 0 %}out{% endif %}">{{ p.stock }} unit</span></div>
+      {% empty %}
+        <div class="empty-state"><i class="bi bi-check-circle"></i><p>Semua stok dalam kondisi aman.</p></div>
+      {% endfor %}
+      <a class="btn btn-light w-100 mt-3" href="{% url 'stock' %}">Kelola persediaan</a>
+    </section>
+  </div>
+  <div class="col-xl-7">
+    <section class="panel h-100">
+      <div class="panel-head"><div><h5>Transaksi Terbaru</h5><small class="muted">Enam transaksi terakhir yang tercatat</small></div><span class="badge-soft">{{ transaction_count }} total</span></div>
+      {% if recent_rows %}
+        <div class="table-responsive"><table class="table align-middle dashboard-table"><thead><tr><th>Transaksi</th><th>Pelanggan</th><th>Pembayaran</th><th class="text-end">Total</th></tr></thead><tbody>
+        {% for row in recent_rows %}<tr><td><strong>#{{ row.id }}</strong><small class="d-block muted">{{ row.date }}</small></td><td>{{ row.customer }}</td><td><span class="payment-pill">{{ row.payment }}</span></td><td class="text-end fw-bold">{{ row.total }}</td></tr>{% endfor %}
+        </tbody></table></div>
+      {% else %}
+        <div class="empty-state"><i class="bi bi-receipt"></i><p>Belum ada transaksi yang tercatat.</p><small>Transaksi yang dibuat akan muncul di bagian ini.</small></div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{{ chart_labels|json_script:"sales-chart-labels" }}
+{{ chart_values|json_script:"sales-chart-values" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const canvas = document.getElementById('salesChart');
+  if (!canvas || typeof Chart === 'undefined') return;
+  const labels = JSON.parse(document.getElementById('sales-chart-labels').textContent);
+  const values = JSON.parse(document.getElementById('sales-chart-values').textContent);
+  new Chart(canvas, {
+    type: 'line',
+    data: { labels, datasets: [{
+      label: 'Penjualan', data: values, borderColor: '#7041cf',
+      backgroundColor: 'rgba(112,65,207,.10)', fill: true, tension: .36,
+      borderWidth: 3, pointRadius: 4, pointHoverRadius: 6,
+      pointBackgroundColor: '#7041cf', pointBorderColor: '#fff', pointBorderWidth: 2
+    }]},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: { label: (context) => ' Rp ' + new Intl.NumberFormat('id-ID').format(context.parsed.y) }
+      }},
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#f0edf7' }, ticks: {
+          callback: (value) => 'Rp ' + new Intl.NumberFormat('id-ID', { notation: 'compact' }).format(value)
+        }},
+        x: { grid: { display: false } }
+      }
+    }
+  });
+})();
+</script>
+{% endblock %}

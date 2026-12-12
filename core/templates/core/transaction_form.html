@@ -1,0 +1,39 @@
+{% extends 'core/base.html' %}
+{% block title %}Tambah Transaksi · Digital UMKM Kit{% endblock %}
+{% block content %}
+<div class="mb-4"><span class="eyebrow">PENJUALAN</span><h1 class="h3 fw-bold mb-1">{{ heading }}</h1><p class="text-secondary mb-0">Masukkan beberapa produk sekaligus. Stok otomatis berkurang setelah transaksi disimpan.</p></div>
+<form method="post" id="sale-form" novalidate>{% csrf_token %}
+<div class="card border-0 shadow-sm mb-3"><div class="card-body p-4">
+<h2 class="h5 fw-bold mb-3">Informasi transaksi</h2>
+<div class="row g-3">{% for field in form %}<div class="col-md-6"><label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}</div>
+</div></div>
+<div class="card border-0 shadow-sm"><div class="card-body p-4">
+<div class="d-flex justify-content-between align-items-center gap-2 mb-3"><h2 class="h5 fw-bold mb-0">Daftar produk</h2><button type="button" class="btn btn-sm btn-outline-primary" id="add-row"><i class="bi bi-plus-lg me-1"></i>Tambah produk</button></div>
+{% if item_errors %}<div class="alert alert-danger">{% for error in item_errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
+{% if not products %}<div class="alert alert-warning">Belum ada produk. Tambahkan produk di menu Digital Catalog terlebih dahulu.</div>{% endif %}
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th style="min-width:220px">Produk</th><th style="width:130px">Jumlah</th><th class="text-end">Harga</th><th class="text-end">Subtotal</th><th></th></tr></thead><tbody id="item-rows"></tbody></table></div>
+<div class="d-flex justify-content-end align-items-center gap-3 border-top pt-3"><span class="text-secondary">Total transaksi</span><strong class="fs-4" id="grand-total">Rp 0</strong></div>
+<input type="hidden" name="item_count" id="item-count" value="1">
+<div class="d-flex flex-wrap gap-2 mt-4"><button class="btn btn-primary" type="submit" {% if not products %}disabled{% endif %}><i class="bi bi-check2-circle me-1"></i>Simpan Transaksi</button><a class="btn btn-light" href="{% url 'transactions' %}">Batal</a></div>
+</div></div></form>
+<style>
+#sale-form select,#sale-form input{width:100%;padding:.6rem .75rem;border:1px solid #dee2e6;border-radius:.55rem;background:#fff}#sale-form select:focus,#sale-form input:focus{outline:0;border-color:#8b75dc;box-shadow:0 0 0 .2rem #7356c51a}.item-qty{max-width:110px}.line-subtotal{font-weight:700;white-space:nowrap}
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+ const tbody=document.getElementById('item-rows'), count=document.getElementById('item-count'), totalEl=document.getElementById('grand-total');
+ const products=[{% for product in products %}{id:"{{ product.pk }}",name:"{{ product.name|escapejs }}",price:"{{ product.price }}",stock:{{ product.stock }}},{% endfor %}];
+ let rows=0; const money=n=>'Rp '+Number(n||0).toLocaleString('id-ID',{maximumFractionDigits:0});
+ function addRow(){const i=rows++; const tr=document.createElement('tr');
+ let opts='<option value="">Pilih produk</option>'+products.map(p=>`<option value="${p.id}" data-price="${p.price}" data-stock="${p.stock}">${p.name} (stok: ${p.stock})</option>`).join('');
+ tr.innerHTML=`<td><select name="product_${i}" class="product-select" required>${opts}</select><div class="small text-secondary stock-info mt-1"></div></td><td><input class="item-qty" type="number" name="quantity_${i}" min="1" value="1" required></td><td class="text-end unit-price">Rp 0</td><td class="text-end line-subtotal">Rp 0</td><td><button type="button" class="btn btn-sm btn-light text-danger remove-row" aria-label="Hapus baris"><i class="bi bi-trash"></i></button></td>`;
+ tbody.appendChild(tr); tr.querySelector('.product-select').addEventListener('change',()=>updateRow(tr)); tr.querySelector('.item-qty').addEventListener('input',()=>updateRow(tr)); tr.querySelector('.remove-row').addEventListener('click',()=>{if(tbody.children.length>1){tr.remove();recount();updateTotal();}}); recount(); updateTotal(); }
+ function updateRow(tr){const sel=tr.querySelector('select'), opt=sel.selectedOptions[0], qty=Math.max(1,Number(tr.querySelector('.item-qty').value||1)), price=Number(opt.dataset.price||0); tr.querySelector('.unit-price').textContent=money(price);tr.querySelector('.line-subtotal').textContent=money(price*qty);tr.querySelector('.stock-info').textContent=opt.value?`Stok tersedia: ${opt.dataset.stock}`:'';updateTotal();}
+ function recount(){[...tbody.children].forEach((tr,i)=>{tr.querySelector('select').name=`product_${i}`;tr.querySelector('input').name=`quantity_${i}`;});count.value=tbody.children.length;}
+ function updateTotal(){let total=0;tbody.querySelectorAll('tr').forEach(tr=>{const opt=tr.querySelector('select').selectedOptions[0];total+=Number(opt?.dataset.price||0)*Number(tr.querySelector('input').value||0);});totalEl.textContent=money(total);}
+ document.getElementById('add-row').addEventListener('click',addRow); addRow();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% load static %}
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Digital UMKM Kit{% endblock %}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'core/style.css' %}"></head><body>
+<div class="app-shell">
+<aside class="sidebar"><a class="brand" href="{% url 'dashboard' %}"><span class="brand-icon"><i class="bi bi-bag-heart-fill"></i></span><span>Digital<br>UMKM Kit<small>Satu platform, banyak solusi</small></span></a>
+<div class="nav-label">MENU UTAMA</div>
+<a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><i class="bi bi-grid-1x2-fill"></i> Business Insight</a>
+<a class="nav-link {% if request.resolver_match.url_name == 'products' %}active{% endif %}" href="{% url 'products' %}"><i class="bi bi-shop"></i> Digital Catalog</a>
+<a class="nav-link {% if request.resolver_match.url_name == 'transactions' or request.resolver_match.url_name == 'transaction_add' or request.resolver_match.url_name == 'transaction_detail' %}active{% endif %}" href="{% url 'transactions' %}"><i class="bi bi-receipt"></i> Transaksi</a>
+<a class="nav-link {% if request.resolver_match.url_name == 'finance' %}active{% endif %}" href="{% url 'finance' %}"><i class="bi bi-wallet2"></i> Smart Finance</a>
+<a class="nav-link {% if request.resolver_match.url_name == 'stock' %}active{% endif %}" href="{% url 'stock' %}"><i class="bi bi-box-seam"></i> Smart Stock</a>
+<a class="nav-link {% if request.resolver_match.url_name == 'marketing' %}active{% endif %}" href="{% url 'marketing' %}"><i class="bi bi-megaphone"></i> AI Marketing</a>
+<a class="nav-link {% if request.resolver_match.url_name == 'customers' %}active{% endif %}" href="{% url 'customers' %}"><i class="bi bi-people"></i> Pelanggan</a>
+<div class="nav-label mt-4">PREFERENSI</div><a class="nav-link" href="{% url 'settings' %}"><i class="bi bi-gear"></i> Pengaturan</a>
+<form method="post" action="{% url 'logout' %}" class="mt-auto">{% csrf_token %}<button class="nav-link logout"><i class="bi bi-box-arrow-left"></i> Keluar</button></form>
+</aside>
+<main class="main"><header class="topbar"><div><span class="eyebrow">WORKSPACE UMKM</span><div class="fw-bold">Halo, {{ request.user.first_name|default:request.user.username }}! 👋</div></div><div class="user-pill"><span class="avatar">{{ request.user.username|slice:":1"|upper }}</span><span>{{ request.user.username }}</span></div></header>
+{% if messages %}{% for message in messages %}<div class="alert alert-success py-2">{{ message }}</div>{% endfor %}{% endif %}
+{% block content %}{% endblock %}
+<footer>Digital UMKM Kit · Platform pengelolaan usaha dalam satu tempat</footer></main></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="https://cdn.jsdelivr.net/npm/chart.js"></script>{% block scripts %}{% endblock %}</body></html>
