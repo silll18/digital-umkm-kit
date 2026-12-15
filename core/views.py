@@ -10,7 +10,7 @@ from django.http import HttpResponseBadRequest
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 
-from .models import Product, Transaction, TransactionItem, Expense, Customer, StockMovement, BusinessProfile
+from .models import Product, Transaction, TransactionItem, Expense, Customer, StockMovement, BusinessProfile, FinanceOpeningBalance
 from .forms import ProductForm, ExpenseForm, CustomerForm, BusinessForm, TransactionForm
 
 
@@ -213,3 +213,102 @@ def settings_page(request):
 def public_catalog(request, slug):
     profile = get_object_or_404(BusinessProfile, slug=slug)
     return render(request, "core/public_catalog.html", {"profile": profile, "products": Product.objects.filter(owner=profile.owner)})
+
+
+# ===== SMART FINANCE: laporan lanjutan =====
+from django.utils.dateparse import parse_date
+from django import forms
+
+class OpeningBalanceForm(forms.ModelForm):
+    class Meta:
+        model = FinanceOpeningBalance
+        exclude = ["owner"]
+        widgets = {"as_of_date": forms.DateInput(attrs={"type": "date"}), "notes": forms.Textarea(attrs={"rows": 3})}
+
+@login_required
+def opening_balance(request):
+    instance, _ = FinanceOpeningBalance.objects.get_or_create(owner=request.user, defaults={"as_of_date": timezone.localdate()})
+    form = OpeningBalanceForm(request.POST or None, instance=instance)
+    if request.method == "POST" and form.is_valid():
+        obj = form.save(commit=False); obj.owner = request.user; obj.save()
+        messages.success(request, "Saldo awal berhasil disimpan.")
+        return redirect("finance")
+    return render(request, "core/opening_balance.html", {"form": form, "heading": "Pengaturan Saldo Awal"})
+
+def _report_period(request):
+    today = timezone.localdate()
+    start = parse_date(request.GET.get("start", "")) or today.replace(day=1)
+    end = parse_date(request.GET.get("end", "")) or today
+    if start > end: start, end = end, start
+    return start, end
+
+def _opening(user):
+    return FinanceOpeningBalance.objects.filter(owner=user).first()
+
+@login_required
+def balance_sheet_report(request):
+    end = parse_date(request.GET.get("end", "")) or timezone.localdate()
+    opening = _opening(request.user)
+    opening_date = opening.as_of_date if opening else end
+    base = opening or FinanceOpeningBalance(owner=request.user, as_of_date=end)
+    sales = Transaction.objects.filter(owner=request.user, date__date__gt=opening_date, date__date__lte=end).aggregate(v=Sum("total"))["v"] or Decimal("0")
+    expenses = Expense.objects.filter(owner=request.user, date__gt=opening_date, date__lte=end).aggregate(v=Sum("amount"))["v"] or Decimal("0")
+    cash_sales = Transaction.objects.filter(owner=request.user, date__date__gt=opening_date, date__date__lte=end, payment_method__in=["cash", "transfer", "qris"]).aggregate(v=Sum("total"))["v"] or Decimal("0")
+    cash = base.cash + cash_sales - expenses
+    current_result = sales - expenses
+    assets = [("Kas dan bank", cash), ("Piutang usaha", base.receivables), ("Persediaan (saldo awal manual)", base.inventory), ("Aset tetap", base.fixed_assets), ("Aset lainnya", base.other_assets)]
+    liabilities = [("Utang usaha", base.payables), ("Pinjaman", base.loans)]
+    total_assets = sum((v for _,v in assets), Decimal("0")); total_liabilities = sum((v for _,v in liabilities), Decimal("0"))
+    equity_rows = [("Modal pemilik", base.owner_capital), ("Saldo laba awal", base.retained_earnings), ("Surplus/defisit sejak saldo awal", current_result), ("Prive/penarikan pemilik", -base.drawings)]
+    total_equity = sum((v for _,v in equity_rows), Decimal("0"))
+    context = {"end":end.isoformat(),"assets":[(n,money(v)) for n,v in assets],"liabilities":[(n,money(v)) for n,v in liabilities],"equity_rows":[(n,money(v)) for n,v in equity_rows],"total_assets":money(total_assets),"total_liabilities":money(total_liabilities),"total_equity":money(total_equity),"difference":money(total_assets-total_liabilities-total_equity),"has_opening":bool(opening),"opening_date":opening_date}
+    return render(request,"core/balance_sheet.html",context)
+
+@login_required
+def cash_flow_report(request):
+    start,end=_report_period(request); user=request.user
+    sales_qs=Transaction.objects.filter(owner=user,date__date__range=(start,end))
+    cash_in=sales_qs.aggregate(v=Sum("total"))["v"] or Decimal("0")
+    expense_qs=Expense.objects.filter(owner=user,date__range=(start,end))
+    cash_out=expense_qs.aggregate(v=Sum("amount"))["v"] or Decimal("0")
+    by_method=[(label, sales_qs.filter(payment_method=key).aggregate(v=Sum("total"))["v"] or Decimal("0")) for key,label in Transaction.PAYMENT_CHOICES]
+    by_category=expense_qs.values("category").annotate(total=Sum("amount")).order_by("-total")
+    net=cash_in-cash_out
+    return render(request,"core/cash_flow.html",{"start":start.isoformat(),"end":end.isoformat(),"cash_in":money(cash_in),"cash_out":money(cash_out),"net":money(net),"by_method":[(n,money(v)) for n,v in by_method],"by_category":[(r["category"],money(r["total"])) for r in by_category],"transaction_count":sales_qs.count()})
+
+@login_required
+def equity_report(request):
+    start,end=_report_period(request); user=request.user; opening=_opening(user)
+    base=opening or FinanceOpeningBalance(owner=user,as_of_date=start)
+    sales=Transaction.objects.filter(owner=user,date__date__range=(start,end)).aggregate(v=Sum("total"))["v"] or Decimal("0")
+    expenses=Expense.objects.filter(owner=user,date__range=(start,end)).aggregate(v=Sum("amount"))["v"] or Decimal("0")
+    result=sales-expenses
+    capital=base.owner_capital; retained=base.retained_earnings; drawings=base.drawings
+    closing=capital+retained+result-drawings
+    return render(request,"core/equity.html",{"start":start.isoformat(),"end":end.isoformat(),"capital":money(capital),"retained":money(retained),"result":money(result),"drawings":money(drawings),"closing":money(closing),"has_opening":bool(opening)})
+
+@login_required
+def notes_report(request):
+    opening=_opening(request.user)
+    return render(request,"core/notes.html",{"opening":opening,"has_opening":bool(opening),"business":BusinessProfile.objects.filter(owner=request.user).first()})
+
+
+@login_required
+def profit_loss_report(request):
+    today = timezone.localdate()
+    start = parse_date(request.GET.get("start", "")) or today.replace(day=1)
+    end = parse_date(request.GET.get("end", "")) or today
+    if start > end: start, end = end, start
+    user = request.user
+    sales_qs = Transaction.objects.filter(owner=user, date__date__range=(start, end))
+    expenses_qs = Expense.objects.filter(owner=user, date__range=(start, end))
+    revenue = sales_qs.aggregate(v=Sum("total"))["v"] or Decimal("0")
+    expenses_total = expenses_qs.aggregate(v=Sum("amount"))["v"] or Decimal("0")
+    net_result = revenue - expenses_total
+    expense_rows = expenses_qs.values("category").annotate(total=Sum("amount")).order_by("-total")
+    context = {"start": start.isoformat(), "end": end.isoformat(), "revenue": money(revenue),
+        "expenses_total": money(expenses_total), "net_result": money(net_result), "is_profit": net_result >= 0,
+        "transaction_count": sales_qs.count(),
+        "expense_rows": [{"category": row["category"], "total": money(row["total"])} for row in expense_rows],
+        "report_note": "Perhitungan sementara: pendapatan penjualan dikurangi pengeluaran yang dicatat. HPP, penyusutan, pajak, dan penyesuaian akuntansi belum dihitung."}
+    return render(request, "core/profit_loss.html", context)

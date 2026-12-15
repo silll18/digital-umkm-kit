@@ -1,0 +1,76 @@
+{% extends 'core/base.html' %}
+{% block title %}Pengaturan Saldo Awal | Digital UMKM Kit{% endblock %}
+{% block content %}
+<style>
+.ob-page{max-width:1180px;margin:0 auto}.ob-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin:24px 0 22px}.ob-kicker{font-size:11px;font-weight:800;letter-spacing:2px;color:#8060c7}.ob-heading h2{font-weight:850;color:#211b35;margin:5px 0}.ob-heading p{color:#817b91;margin:0}.ob-back{border:1px solid #e5def2;border-radius:11px;padding:9px 14px;text-decoration:none;color:#655b78;background:#fff;white-space:nowrap}.ob-intro{border:1px solid #e8e0f5;background:linear-gradient(110deg,#f3edff,#fff 70%);border-radius:17px;padding:18px 20px;margin-bottom:20px;display:flex;gap:14px;align-items:flex-start}.ob-intro-icon{width:42px;height:42px;border-radius:13px;background:#e7dcff;color:#7145cf;display:grid;place-items:center;font-size:20px;flex-shrink:0}.ob-intro strong{color:#2c2440}.ob-intro p{margin:4px 0 0;color:#716b80;font-size:13px}.ob-date,.ob-card,.ob-summary{background:#fff;border:1px solid #ece7f4;border-radius:17px;box-shadow:0 5px 20px rgba(48,31,78,.035)}.ob-date{padding:19px 21px;margin-bottom:20px}.ob-section-title{display:flex;align-items:center;gap:11px;margin-bottom:17px}.ob-section-icon{width:37px;height:37px;border-radius:11px;background:#f0eaff;color:#7046c8;display:grid;place-items:center;font-size:17px}.ob-section-title h3{font-size:16px;font-weight:800;margin:0;color:#29223b}.ob-section-title p{font-size:12px;color:#898397;margin:3px 0 0}.ob-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:20px}.ob-card{padding:20px}.ob-card-head{display:flex;align-items:center;gap:10px;padding-bottom:13px;margin-bottom:14px;border-bottom:1px solid #f0edf5}.ob-card-head .ob-bubble{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#f0eaff;color:#7046c8}.ob-card-head h3{font-size:15px;font-weight:800;margin:0;color:#2b2440}.ob-card-head p{font-size:11px;color:#8b8498;margin:2px 0 0}.ob-field{margin-bottom:13px}.ob-field:last-child{margin-bottom:0}.ob-field label{font-size:12px;font-weight:700;color:#5d566d;margin-bottom:6px}.ob-field input,.ob-field textarea{width:100%;border:1px solid #e5dfed;border-radius:10px;padding:10px 12px;color:#2c263b;background:#fff;outline:none;transition:.15s}.ob-field input:focus,.ob-field textarea:focus{border-color:#8c63dc;box-shadow:0 0 0 3px rgba(125,82,210,.12)}.ob-field input[type=date]{min-height:42px}.ob-help{font-size:11px;color:#928ba0;margin-top:5px}.ob-error{font-size:12px;color:#c03955;margin-top:5px}.ob-summary{padding:19px 21px;margin-bottom:20px}.ob-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.ob-metric{padding:14px;border-radius:13px;background:#faf9fc;border:1px solid #f0edf5}.ob-metric span{display:block;font-size:11px;color:#817a90;font-weight:700}.ob-metric strong{display:block;margin-top:6px;font-size:19px;color:#2c2440;font-weight:850}.ob-metric.purple{background:#f5f0ff;border-color:#e9ddff}.ob-metric.green{background:#effaf5;border-color:#d9f0e4}.ob-metric.amber{background:#fff8eb;border-color:#f8e9c8}.ob-actions{display:flex;justify-content:space-between;align-items:center;gap:14px;padding-bottom:12px}.ob-actions small{color:#898397;font-size:11px}.ob-save{border:0;border-radius:11px;padding:12px 20px;background:#7546d4;color:#fff;font-weight:800;box-shadow:0 5px 12px rgba(117,70,212,.2)}.ob-save:hover{background:#6337bf}.ob-cancel{color:#6f687d;text-decoration:none;font-size:13px;font-weight:700;margin-right:12px}
+@media(max-width:760px){.ob-heading{display:block}.ob-back{display:inline-block;margin-top:12px}.ob-grid{grid-template-columns:1fr}.ob-summary-grid{grid-template-columns:1fr}.ob-actions{align-items:flex-start;flex-direction:column}.ob-save{width:100%}}
+@media print{.sidebar,.topbar,footer,.ob-back,.ob-actions{display:none!important}.main{padding:0!important}.ob-card,.ob-date,.ob-summary{box-shadow:none;break-inside:avoid}}
+</style>
+<div class="ob-page">
+  <div class="ob-heading">
+    <div><span class="ob-kicker">SMART FINANCE · PENGATURAN</span><h2>Saldo Awal Usaha</h2><p>Atur posisi keuangan usaha sebelum pencatatan laporan dimulai.</p></div>
+    <a class="ob-back" href="{% url 'finance' %}"><i class="bi bi-arrow-left"></i> Kembali ke Smart Finance</a>
+  </div>
+  <div class="ob-intro"><div class="ob-intro-icon"><i class="bi bi-lightbulb"></i></div><div><strong>Mulai dari kondisi usaha yang sebenarnya</strong><p>Isi nilai aset, kewajiban, dan modal pada tanggal awal pencatatan. Jika belum memiliki suatu akun, isi Rp0. Untuk persediaan, gunakan nilai modal/HPP, bukan harga jual.</p></div></div>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <section class="ob-date">
+      <div class="ob-section-title"><div class="ob-section-icon"><i class="bi bi-calendar3"></i></div><div><h3>Tanggal saldo awal</h3><p>Tanggal posisi keuangan yang sedang kamu catat.</p></div></div>
+      <div class="ob-field"><label for="{{ form.as_of_date.id_for_label }}">{{ form.as_of_date.label }}</label>{{ form.as_of_date }}{% if form.as_of_date.errors %}<div class="ob-error">{{ form.as_of_date.errors }}</div>{% endif %}</div>
+    </section>
+    <div class="ob-grid">
+      <section class="ob-card">
+        <div class="ob-card-head"><div class="ob-bubble"><i class="bi bi-wallet2"></i></div><div><h3>Aset usaha</h3><p>Hal yang dimiliki atau menjadi hak usaha.</p></div></div>
+        {% for field in form %}{% if field.name == 'cash' or field.name == 'receivables' or field.name == 'inventory' or field.name == 'fixed_assets' or field.name == 'other_assets' %}
+        <div class="ob-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.name == 'inventory' %}<div class="ob-help">Hitung berdasarkan harga beli atau biaya perolehan barang.</div>{% endif %}{% if field.errors %}<div class="ob-error">{{ field.errors }}</div>{% endif %}</div>
+        {% endif %}{% endfor %}
+      </section>
+      <section class="ob-card">
+        <div class="ob-card-head"><div class="ob-bubble"><i class="bi bi-receipt"></i></div><div><h3>Kewajiban usaha</h3><p>Utang atau kewajiban yang masih harus dibayar.</p></div></div>
+        {% for field in form %}{% if field.name == 'payables' or field.name == 'loans' %}
+        <div class="ob-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="ob-error">{{ field.errors }}</div>{% endif %}</div>
+        {% endif %}{% endfor %}
+      </section>
+      <section class="ob-card">
+        <div class="ob-card-head"><div class="ob-bubble"><i class="bi bi-person-badge"></i></div><div><h3>Modal dan ekuitas</h3><p>Sumber dana yang berasal dari pemilik dan hasil usaha.</p></div></div>
+        {% for field in form %}{% if field.name == 'owner_capital' or field.name == 'retained_earnings' or field.name == 'drawings' %}
+        <div class="ob-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="ob-error">{{ field.errors }}</div>{% endif %}</div>
+        {% endif %}{% endfor %}
+      </section>
+      <section class="ob-card">
+        <div class="ob-card-head"><div class="ob-bubble"><i class="bi bi-journal-text"></i></div><div><h3>Catatan tambahan</h3><p>Informasi yang membantu menjelaskan saldo awal.</p></div></div>
+        <div class="ob-field"><label for="{{ form.notes.id_for_label }}">{{ form.notes.label }}</label>{{ form.notes }}<div class="ob-help">Contoh: saldo kas per tanggal pencatatan, sumber modal, atau rincian aset.</div>{% if form.notes.errors %}<div class="ob-error">{{ form.notes.errors }}</div>{% endif %}</div>
+      </section>
+    </div>
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <section class="ob-summary">
+      <div class="ob-section-title"><div class="ob-section-icon"><i class="bi bi-calculator"></i></div><div><h3>Ringkasan saldo yang diisi</h3><p>Perkiraan otomatis dari angka pada formulir ini.</p></div></div>
+      <div class="ob-summary-grid">
+        <div class="ob-metric purple"><span>Total aset</span><strong id="ob-total-assets">Rp0</strong></div>
+        <div class="ob-metric amber"><span>Total kewajiban</span><strong id="ob-total-liabilities">Rp0</strong></div>
+        <div class="ob-metric green"><span>Total modal bersih</span><strong id="ob-total-equity">Rp0</strong></div>
+      </div>
+      <div class="ob-help mt-3">Ringkasan ini hanya membantu memeriksa input. Pastikan saldo yang dimasukkan sesuai catatan usaha.</div>
+    </section>
+    <div class="ob-actions"><small><i class="bi bi-shield-check"></i> Data saldo awal tersimpan untuk akun usaha yang sedang login.</small><div><a class="ob-cancel" href="{% url 'finance' %}">Batal</a><button type="submit" class="ob-save"><i class="bi bi-check2-circle"></i> Simpan Saldo Awal</button></div></div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+ const ids=['cash','receivables','inventory','fixed_assets','other_assets','payables','loans','owner_capital','retained_earnings','drawings'];
+ const get=n=>{const e=document.getElementById('id_'+n);if(!e)return 0;const v=parseFloat((e.value||'0').toString().replace(/,/g,''));return Number.isFinite(v)?v:0;};
+ const fmt=n=>'Rp'+new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format(n);
+ function update(){
+  const assets=['cash','receivables','inventory','fixed_assets','other_assets'].reduce((s,n)=>s+get(n),0);
+  const liabilities=['payables','loans'].reduce((s,n)=>s+get(n),0);
+  const equity=get('owner_capital')+get('retained_earnings')-get('drawings');
+  document.getElementById('ob-total-assets').textContent=fmt(assets);
+  document.getElementById('ob-total-liabilities').textContent=fmt(liabilities);
+  document.getElementById('ob-total-equity').textContent=fmt(equity);
+ }
+ ids.forEach(n=>{const e=document.getElementById('id_'+n);if(e)e.addEventListener('input',update);});update();
+})();
+</script>
+{% endblock %}

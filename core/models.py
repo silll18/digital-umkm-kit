@@ -70,3 +70,23 @@ class StockMovement(models.Model):
     quantity = models.IntegerField()
     note = models.CharField(max_length=180, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class FinanceOpeningBalance(models.Model):
+    """Saldo awal manual per pemilik usaha untuk laporan keuangan."""
+    owner = models.OneToOneField(User, on_delete=models.CASCADE, related_name="finance_opening_balance")
+    as_of_date = models.DateField()
+    cash = models.DecimalField(max_digits=16, decimal_places=2, default=0, verbose_name="Kas dan bank")
+    receivables = models.DecimalField(max_digits=16, decimal_places=2, default=0, verbose_name="Piutang usaha")
+    inventory = models.DecimalField(max_digits=16, decimal_places=2, default=0, verbose_name="Persediaan (nilai modal/HPP)")
+    fixed_assets = models.DecimalField(max_digits=16, decimal_places=2, default=0, verbose_name="Aset tetap bersih")
+    other_assets = models.DecimalField(max_digits=16, decimal_places=2, default=0, verbose_name="Aset lainnya")
+    payables = models.DecimalField(max_digits=16, decimal_places=2, default=0, verbose_name="Utang usaha")
+    loans = models.DecimalField(max_digits=16, decimal_places=2, default=0, verbose_name="Pinjaman")
+    owner_capital = models.DecimalField(max_digits=16, decimal_places=2, default=0, verbose_name="Modal pemilik")
+    retained_earnings = models.DecimalField(max_digits=16, decimal_places=2, default=0, verbose_name="Saldo laba awal")
+    drawings = models.DecimalField(max_digits=16, decimal_places=2, default=0, verbose_name="Prive/penarikan pemilik")
+    notes = models.TextField(blank=True, verbose_name="Catatan saldo awal")
+
+    def __str__(self):
+        return f"Saldo awal {self.owner.username}"

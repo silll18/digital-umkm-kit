@@ -1,0 +1,22 @@
+{% extends 'core/base.html' %}
+{% block title %}Catatan atas Laporan Keuangan{% endblock %}
+{% block content %}
+<style>
+.rpt{max-width:1180px;margin:auto;color:#29243a}.rpt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:12px 0 22px}.rpt-kicker{font-size:11px;letter-spacing:1.8px;font-weight:800;color:#8055d6}.rpt-head h2{font-weight:850;margin:5px 0;color:#29213c}.rpt-head p{color:#817b90;margin:0}.rpt-panel{background:#fff;border:1px solid #ece7f4;border-radius:16px;padding:22px;box-shadow:0 5px 18px rgba(40,25,70,.035);margin-bottom:16px}.rpt-panel h5{font-weight:800;color:#332b46;margin-bottom:9px}.rpt-panel p{color:#716b80;line-height:1.75;margin-bottom:0}.rpt-num{width:34px;height:34px;border-radius:10px;background:#f0eaff;color:#7046c8;display:grid;place-items:center;font-weight:850;flex-shrink:0}.rpt-section{display:flex;gap:13px}.rpt-section+.rpt-section{margin-top:19px;padding-top:19px;border-top:1px solid #f0edf4}.rpt-back{border:1px solid #e4deec;border-radius:10px;padding:9px 14px;text-decoration:none;color:#625a72;background:white;white-space:nowrap}.rpt-note{background:#f6f1ff;border:1px solid #e8defa;border-radius:12px;padding:14px 16px;color:#66528d;font-size:13px}
+@media(max-width:700px){.rpt-head{display:block}.rpt-back{display:inline-block;margin-top:12px}.rpt-panel{padding:16px}}
+@media print{.sidebar,.topbar,footer,.rpt-back,.rpt-actions{display:none!important}.main{padding:0!important}.rpt-panel{box-shadow:none;break-inside:avoid}}
+</style>
+<div class="rpt">
+ <div class="rpt-head"><div><span class="rpt-kicker">SMART FINANCE · LAPORAN 05</span><h2>Catatan atas Laporan Keuangan</h2><p>Penjelasan mengenai dasar penyusunan, akun, dan batasan laporan.</p></div><a class="rpt-back" href="{% url 'finance' %}">← Smart Finance</a></div>
+ <section class="rpt-panel">
+  <div class="rpt-section"><div class="rpt-num">1</div><div><h5>Informasi umum usaha</h5><p>Nama usaha: <b>{{ business.business_name|default:'Belum diatur' }}</b>. Catatan ini menyertai laporan yang dihasilkan dari transaksi, pengeluaran, dan saldo awal yang dimasukkan pengguna.</p></div></div>
+  <div class="rpt-section"><div class="rpt-num">2</div><div><h5>Dasar penyusunan</h5><p>Laporan disusun secara sederhana berdasarkan data yang tersedia di aplikasi. Periode laporan mengikuti filter tanggal pada masing-masing laporan. Data yang belum dimasukkan tidak dapat tercermin dalam laporan.</p></div></div>
+  <div class="rpt-section"><div class="rpt-num">3</div><div><h5>Pengakuan pendapatan</h5><p>Pendapatan berasal dari total transaksi penjualan yang tersimpan. Pembatalan, retur, diskon, dan piutang penjualan belum didukung sebagai jurnal tersendiri.</p></div></div>
+  <div class="rpt-section"><div class="rpt-num">4</div><div><h5>Pengeluaran</h5><p>Beban berasal dari catatan pengeluaran yang dimasukkan pengguna. Pengeluaran yang belum dicatat tidak akan muncul dalam laporan.</p></div></div>
+  <div class="rpt-section"><div class="rpt-num">5</div><div><h5>Persediaan dan harga pokok penjualan</h5><p>Saldo persediaan pada saldo awal harus dimasukkan manual berdasarkan nilai modal/HPP. Sistem belum menghitung HPP setiap barang terjual secara otomatis.</p></div></div>
+  <div class="rpt-section"><div class="rpt-num">6</div><div><h5>Saldo awal</h5>{% if has_opening %}<p>Tanggal saldo awal: <b>{{ opening.as_of_date|date:'d M Y' }}</b>. Catatan: {{ opening.notes|default:'Tidak ada catatan tambahan.' }}</p>{% else %}<p>Saldo awal belum diisi. <a href="{% url 'opening_balance' %}">Isi saldo awal usaha</a>.</p>{% endif %}</div></div>
+  <div class="rpt-section"><div class="rpt-num">7</div><div><h5>Keterbatasan laporan</h5><p>Laporan ini merupakan alat bantu pencatatan UMKM dan belum menggantikan pembukuan akuntansi lengkap atau pemeriksaan akuntan. Arus investasi, pendanaan, pajak, penyusutan, piutang, dan jurnal penyesuaian belum direkam otomatis.</p></div></div>
+ </section>
+ <div class="rpt-note">Gunakan laporan sebagai ringkasan operasional dan periksa kembali saldo serta transaksi sebelum dipakai untuk keputusan keuangan atau pelaporan resmi.</div><div class="mt-3"><button class="btn btn-purple" onclick="window.print()">Cetak / Simpan PDF</button></div>
+</div>
+{% endblock %}
